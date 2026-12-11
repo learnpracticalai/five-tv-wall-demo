@@ -5,7 +5,9 @@ video: every TV app keeps one Server-Sent-Events stream open to it and the
 controller pushes *data only* (scene name, sensor value, slide index,
 dashboard numbers). Each TV draws the picture itself.
 
-    python controller.py            -> http://localhost:8080/wall.html
+    python controller.py                 -> http://localhost:8080/
+    python controller.py 9000            another port
+    python controller.py --host 0.0.0.0  listen on the LAN (real TVs; no authentication!)
 
 Endpoints
     GET  /events?tv=<name>          SSE stream: hello, scene, sensor, slide, dash, tvs, ping
@@ -14,26 +16,65 @@ Endpoints
     POST /api/scene    {name}       accordion | dashboard | slideshow
     POST /api/slide    {action, t}  next | prev | pause | play | toggle
     GET  /api/stats                 connected TVs, messages sent, bytes sent
-Static files: web/ at /, tv-app/ at /tv-app/.
+    GET  /api/health                {"ok": true}, the TV app waits for this
+Static files: web/ at /, tv-app/ at /tv-app/, the source files at /src/ (for web/code.html).
 """
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import os
+import posixpath
 import queue
 import random
 import sys
 import threading
 import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PORT = int(os.environ.get("PORT", sys.argv[1] if len(sys.argv) > 1 else 8080))
+# URL prefix -> folder it serves. Checked in order, "/" last.
+STATIC = [("/tv-app/", os.path.join(HERE, "tv-app")), ("/src/", HERE), ("/", os.path.join(HERE, "web"))]
+MAX_BODY = 16 * 1024
+SCENES = ("accordion", "dashboard", "slideshow")
 SLIDES = 5
 AUTOPLAY_S = 6.0
 SENSOR_MIN, SENSOR_MAX = 10.0, 30.0
+
+
+def number(value, default: float = 0.0) -> float:
+    """A finite float from untrusted JSON, or ValueError."""
+    if value is None:
+        return default
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise ValueError("expected a number")
+    f = float(value)
+    if not math.isfinite(f):
+        raise ValueError("expected a finite number")
+    return f
+
+
+def static_file(url_path: str) -> str | None:
+    """Map a URL path to a file under one of the STATIC folders, or None.
+
+    Rejects '..', hidden files (e.g. .git) and anything that would leave the folder.
+    """
+    path = posixpath.normpath(unquote(url_path))
+    if path == "/":
+        path = "/wall.html"
+    for prefix, root in STATIC:
+        if not path.startswith(prefix):
+            continue
+        parts = [p for p in path[len(prefix):].split("/") if p]
+        if any(p.startswith(".") or "\\" in p or ":" in p for p in parts):
+            return None
+        full = os.path.realpath(os.path.join(root, *parts))
+        if os.path.commonpath([full, os.path.realpath(root)]) != os.path.realpath(root):
+            return None
+        return full
+    return None
 
 
 def sse(event: str, data: dict) -> bytes:
@@ -97,7 +138,7 @@ class Hub:
 
     # -- state changes --------------------------------------------------------
     def set_sensor(self, cm: float, t: float) -> dict:
-        cm = max(SENSOR_MIN, min(SENSOR_MAX, float(cm)))
+        cm = max(SENSOR_MIN, min(SENSOR_MAX, cm))
         pct = round((cm - SENSOR_MIN) / (SENSOR_MAX - SENSOR_MIN) * 100, 1)
         with self.lock:
             self.seq += 1
@@ -107,7 +148,7 @@ class Hub:
         return s
 
     def set_scene(self, name: str) -> dict:
-        if name not in ("accordion", "dashboard", "slideshow"):
+        if name not in SCENES:
             raise ValueError("unknown scene")
         with self.lock:
             self.state["scene"] = name
@@ -184,19 +225,21 @@ def background() -> None:
 
 class Handler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    # don't depend on the OS registry for these (some Windows setups map .js to text/plain)
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map,
+                      ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
+                      ".svg": "image/svg+xml", ".xml": "application/xml", ".py": "text/plain"}
 
     def log_message(self, fmt, *args):  # quiet
         pass
 
     def translate_path(self, path: str) -> str:
-        p = urlparse(path).path
-        if p.startswith("/tv-app/"):
-            return os.path.join(HERE, "tv-app", *p[len("/tv-app/"):].split("/"))
-        if p.startswith("/src/"):   # read-only source view for the code screenshots
-            return os.path.join(HERE, *p[len("/src/"):].split("/"))
-        if p == "/":
-            p = "/wall.html"
-        return os.path.join(HERE, "web", *p.lstrip("/").split("/"))
+        # a rejected path maps to "", which fails to open -> 404
+        return static_file(urlparse(path).path) or ""
+
+    def list_directory(self, path):  # no directory listings
+        self.send_error(404, "File not found")
+        return None
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
@@ -245,29 +288,60 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path)
-        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = -1
+        if not 0 <= n <= MAX_BODY:
+            self.close_connection = True
+            return self._json({"error": "bad Content-Length"}, 400)
         try:
             body = json.loads(self.rfile.read(n) or b"{}")
         except ValueError:
             return self._json({"error": "bad json"}, 400)
+        if not isinstance(body, dict):
+            return self._json({"error": "expected a JSON object"}, 400)
         try:
             if u.path == "/api/sensor":
-                return self._json(HUB.set_sensor(body.get("cm", 10), body.get("t", 0)))
+                return self._json(HUB.set_sensor(number(body.get("cm"), SENSOR_MIN), number(body.get("t"))))
             if u.path == "/api/scene":
-                return self._json(HUB.set_scene(body.get("name", "")))
+                return self._json(HUB.set_scene(str(body.get("name", ""))))
             if u.path == "/api/slide":
-                return self._json(HUB.slide(body.get("action", ""), body.get("t", 0)))
+                return self._json(HUB.slide(str(body.get("action", "")), number(body.get("t"))))
         except ValueError as e:
             return self._json({"error": str(e)}, 400)
         return self._json({"error": "not found"}, 404)
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        # a browser closing a tab or a keep-alive connection is normal, not an error
+        if isinstance(sys.exc_info()[1], ConnectionError):
+            return
+        super().handle_error(request, client_address)
+
+
 def main() -> None:
+    ap = argparse.ArgumentParser(description="Controller for the five-TV wall (local simulation).")
+    ap.add_argument("port", nargs="?", type=int, default=int(os.environ.get("PORT", 8080)),
+                    help="port to listen on (default 8080, or $PORT)")
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="address to listen on (default 127.0.0.1; use 0.0.0.0 only on a trusted LAN)")
+    args = ap.parse_args()
+
     threading.Thread(target=background, daemon=True).start()
-    srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-    srv.daemon_threads = True
-    print(f"controller (local simulation) on http://localhost:{PORT}/  - wall: http://localhost:{PORT}/wall.html")
-    srv.serve_forever()
+    srv = Server((args.host, args.port), Handler)
+    print(f"Controller running. Open http://localhost:{args.port}/ in a browser. Ctrl+C to stop.")
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        print(f"Listening on {args.host}: anyone on this network can control the screens.")
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        srv.server_close()
 
 
 if __name__ == "__main__":

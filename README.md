@@ -1,5 +1,7 @@
 # Five TVs, one live display: local demo
 
+[![test](https://github.com/learnpracticalai/five-tv-wall-demo/actions/workflows/test.yml/badge.svg)](https://github.com/learnpracticalai/five-tv-wall-demo/actions/workflows/test.yml)
+
 Companion code for the LearnPracticalAI video **"I Turned 5 Samsung TVs Into One Live Display With Claude"**.
 
 This is a simulation you can run on any computer, no TVs needed. A browser window shows five TV screens
@@ -24,7 +26,7 @@ cd five-tv-wall-demo
 python controller.py
 ```
 
-Then open **http://localhost:8080/** in a browser. Press F11 for full screen.
+Then open **http://localhost:8080/** in a browser. Press F11 for full screen. Stop the controller with Ctrl+C.
 
 On macOS or Linux you may need `python3` instead of `python`. To use another port: `python controller.py 9000`.
 
@@ -70,7 +72,10 @@ controller.py        the controller: state, SSE hub, simulated dashboard data, s
 tv-app/              the Tizen app shell (config.xml, index.html, js/main.js): finds the controller, loads its page
 web/tv.html|js|css   the page every TV shows: the three scenes, remote keys, portrait fit, sync
 web/wall.html        the five-TV wall
+tests/               smoke tests for the controller
 ```
+
+Run the tests with `python -m unittest discover -s tests`.
 
 Controller endpoints:
 
@@ -90,8 +95,8 @@ GET  /api/stats                 connected TVs, messages sent, bytes sent
 1. Put the TVs in Developer mode and install the Tizen CLI (Samsung's Tizen Studio).
 2. Set `CONTROLLER_URL` in `tv-app/js/config.js` and the address in `tv-app/config.xml` to your controller's LAN address.
 3. Add an `icon.png` to `tv-app/`, then build, sign with your own certificate, and install with the Tizen CLI.
-4. `controller.py` only listens on `127.0.0.1`. Change the address in `main()` so the TVs can reach it on your LAN,
-   and only do that on a network you trust: the controller has no authentication.
+4. `controller.py` only listens on `127.0.0.1` by default. Start it with `python controller.py --host 0.0.0.0`
+   so the TVs can reach it on your LAN, and only do that on a network you trust: the controller has no authentication.
 
 ## License
 

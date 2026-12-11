@@ -15,7 +15,6 @@
   .tv .glass { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; }
   .tv iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #000; }
   .tv .lbl { position: absolute; left: 0; right: 0; bottom: -30px; text-align: center; font-size: 15px; color: rgba(255,255,255,.55); letter-spacing: 1px; }
-  .tv.target { box-shadow: 0 30px 60px rgba(0,0,0,.55), 0 0 0 2px rgba(76,194,255,.0); }
   .title { position: absolute; left: 28px; top: 20px; font-size: 18px; color: rgba(255,255,255,.6); letter-spacing: .5px; }
   .title b { color: #fff; }
   #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; background: #0f1115; border-top: 1px solid #2a2f38; display: flex; align-items: center; gap: 28px; padding: 0 28px; }
@@ -146,7 +145,7 @@ function build() {
     let el = frames[i] && frames[i].el;
     if (!el) {
       el = document.createElement("div");
-      el.className = "tv" + (i === 0 ? " target" : "");
+      el.className = "tv";
       el.innerHTML = `<div class="glass"><iframe></iframe></div><div class="lbl">${tv.name} · ${tv.w > tv.h ? "landscape" : "portrait"}</div>`;
       wall.appendChild(el);
       const f = el.querySelector("iframe");
@@ -167,10 +166,11 @@ window.addEventListener("resize", build);
 window.reloadTv = (i) => { const f = frames[i].f; f.src = f.src; };
 
 // ---------------- controls ----------------
-const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
+const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+  .then((r) => r.json())
+  .catch(() => { $("latsmall").textContent = "controller unreachable: is controller.py running?"; });
 window.setScene = (name) => post("/api/scene", { name });
 document.querySelectorAll("[data-scene]").forEach((b) => b.onclick = () => window.setScene(b.dataset.scene));
-let lastSent = 0, pendingCm = null;
 window.setSensor = (cm) => {
   $("sensor").value = cm; $("cm").textContent = Number(cm).toFixed(1) + " cm";
   return post("/api/sensor", { cm: Number(cm), t: Date.now() });
@@ -198,16 +198,17 @@ window.pressKey = (name) => {
   frames[0].f.contentWindow.postMessage({ type: "wall-tv", action: "remote", keyCode: r[0] }, "*");
 };
 window.addEventListener("keydown", (e) => {
+  if (e.target instanceof HTMLInputElement) return;   // the slider handles its own arrow keys
   const m = { PageUp: "next", PageDown: "prev", ArrowDown: "down", Backspace: "back", Escape: "back" }[e.key];
   if (m) { e.preventDefault(); window.pressKey(m); }
-  if (e.key === "1") window.setScene("accordion"); if (e.key === "2") window.setScene("dashboard"); if (e.key === "3") window.setScene("slideshow");
+  const scene = { 1: "accordion", 2: "dashboard", 3: "slideshow" }[e.key];
+  if (scene) window.setScene(scene);
   if (e.key === "ArrowRight") window.setSensor(Math.min(30, Number($("sensor").value) + 1));
   if (e.key === "ArrowLeft") window.setSensor(Math.max(10, Number($("sensor").value) - 1));
 });
 
 // ---------------- measured latency (reported by every TV page) ----------------
 const lat = [];           // recent samples {ms, t}
-const perChange = new Map();
 window.addEventListener("message", (e) => {
   const d = e.data || {};
   if (d.type !== "lat") return;

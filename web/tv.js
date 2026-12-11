@@ -298,7 +298,8 @@ function handleKey(code) {
   if (!a) return false;
   if (a === "back") { onBack(); return true; }
   if (S.scene !== "slideshow") return true;
-  fetch("/api/slide", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: a, t: Date.now() }) });
+  fetch("/api/slide", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: a, t: Date.now() }) })
+    .catch(() => status("controller unreachable"));
   return true;
 }
 window.addEventListener("keydown", (e) => { if (handleKey(e.keyCode)) e.preventDefault(); });
