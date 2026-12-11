@@ -28,6 +28,9 @@ Then open **http://localhost:8080/** in a browser. Press F11 for full screen.
 
 On macOS or Linux you may need `python3` instead of `python`. To use another port: `python controller.py 9000`.
 
+In the browser console you will see a 404 for `$WEBAPIS/webapis/webapis.js`. That file only exists on a
+real Samsung TV, and the app works without it in a browser.
+
 ## What you can do on the wall
 
 | Control | Effect |
