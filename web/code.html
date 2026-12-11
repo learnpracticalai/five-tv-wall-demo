@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>code view</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #16181d; overflow: hidden; font-family: "Segoe UI", system-ui, sans-serif; color: #d4d4d4; }
+  body { display: flex; align-items: center; justify-content: center; padding: 40px; }
+  .ed { width: 100%; height: 100%; background: #1e1e1e; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 40px 80px rgba(0,0,0,.6); border: 1px solid #333; }
+  .tabs { display: flex; background: #252526; height: 46px; }
+  .tab { padding: 0 22px; display: flex; align-items: center; font-size: 16px; color: #969696; border-right: 1px solid #1e1e1e; }
+  .tab.act { background: #1e1e1e; color: #fff; border-top: 2px solid #4cc2ff; }
+  .crumb { padding: 8px 22px; font-size: 14px; color: #8b8b8b; border-bottom: 1px solid #2a2a2a; }
+  .panes { flex: 1; display: flex; overflow: hidden; }
+  .pane { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+  .pane + .pane { border-left: 1px solid #333; }
+  .ph { padding: 10px 22px; font-size: 15px; font-weight: 700; letter-spacing: .5px; }
+  .ph.before { background: #3a1d1d; color: #ffa198; } .ph.after { background: #1a3323; color: #7ee787; }
+  .code { font-family: "Cascadia Mono", Consolas, monospace; font-size: var(--fs, 21px); line-height: 1.55; padding: 14px 0; white-space: pre; }
+  .ln { display: block; padding-right: 30px; }
+  .ln .n { display: inline-block; width: 70px; text-align: right; padding-right: 22px; color: #6e7681; user-select: none; }
+  .ln.mark { background: rgba(76,194,255,.13); box-shadow: inset 4px 0 0 #4cc2ff; }
+  .ln.del { background: rgba(248,81,73,.15); } .ln.del .n::after { content: " −"; color: #f85149; }
+  .ln.add { background: rgba(63,185,80,.15); } .ln.add .n::after { content: " +"; color: #3fb950; }
+  .c { color: #6a9955; } .s { color: #ce9178; } .k { color: #569cd6; } .num { color: #b5cea8; } .f { color: #dcdcaa; } .t { color: #4ec9b0; } .a { color: #9cdcfe; }
+  .note { position: fixed; right: 60px; bottom: 50px; background: #4cc2ff; color: #001522; font-weight: 700; font-size: 22px; padding: 12px 22px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.4); max-width: 760px; }
+  .note:empty { display: none; }
+</style>
+</head>
+<body>
+<div class="ed">
+  <div class="tabs" id="tabs"></div>
+  <div class="crumb" id="crumb"></div>
+  <div class="panes" id="panes"></div>
+</div>
+<div class="note" id="note"></div>
+<script>
+"use strict";
+// code.html?f=web/tv.js&find=function%20fit&n=24&mark=3-5&note=...      one file, a range
+// code.html?diff=1&f=web/tv.js&a=<find>&an=12&b=<find>&bn=12             before/after, same file
+const Q = new URLSearchParams(location.search);
+if (Q.get("fs")) document.documentElement.style.setProperty("--fs", Q.get("fs") + "px");
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+let inComment = false;
+function hlXml(line) {
+  let out = "", rest = line;
+  if (inComment) {
+    const e = rest.indexOf("-->");
+    if (e < 0) return `<span class="c">${esc(rest)}</span>`;
+    out += `<span class="c">${esc(rest.slice(0, e + 3))}</span>`; rest = rest.slice(e + 3); inComment = false;
+  }
+  const re = /(<!--[\s\S]*?(?:-->|$))|(<\/?[\w:-]+)|([\w:-]+)(=)("[^"]*")|(\/?>)/g;
+  let last = 0, m;
+  while ((m = re.exec(rest))) {
+    out += esc(rest.slice(last, m.index));
+    if (m[1]) { out += `<span class="c">${esc(m[1])}</span>`; if (!m[1].endsWith("-->")) inComment = true; }
+    else if (m[2]) out += `<span class="k">${esc(m[2])}</span>`;
+    else if (m[3]) out += `<span class="a">${esc(m[3])}</span>=<span class="s">${esc(m[5])}</span>`;
+    else out += `<span class="k">${esc(m[6])}</span>`;
+    last = re.lastIndex;
+  }
+  return out + esc(rest.slice(last));
+}
+function hl(line, lang) {
+  let s = esc(line);
+  if (lang === "xml" || lang === "html") return hlXml(line);
+  if (lang === "py") {
+    const ci = s.indexOf("#"); let tail = "";
+    if (ci >= 0 && !/["']/.test(s.slice(0, ci))) { tail = `<span class="c">${s.slice(ci)}</span>`; s = s.slice(0, ci); }
+    s = s.replace(/("[^"]*"|'[^']*')/g, '<span class="s">$1</span>').replace(/\b(def|class|return|if|else|elif|for|in|with|import|from|as|while|try|except|raise|not|and|or|None|True|False|self)\b/g, '<span class="k">$1</span>');
+    return s + tail;
+  }
+  // js
+  const m = s.match(/^(.*?)(\/\/.*)$/);
+  let tail = "";
+  if (m && !/["'`][^"'`]*$/.test(m[1])) { s = m[1]; tail = `<span class="c">${m[2]}</span>`; }
+  if (/^\s*(\/\*|\*)/.test(s)) return `<span class="c">${s}</span>` + tail;
+  s = s.replace(/("[^"]*"|'[^']*'|`[^`]*`)/g, '<span class="s">$1</span>')
+       .replace(/\b(const|let|var|function|return|if|else|for|of|new|try|catch|async|await|true|false|null|typeof|this)\b(?![^<]*>)/g, '<span class="k">$1</span>')
+       .replace(/\b(\d+(\.\d+)?)\b(?![^<]*>)/g, '<span class="num">$1</span>')
+       .replace(/\b([a-zA-Z_]\w*)(?=\()(?![^<]*>)/g, '<span class="f">$1</span>');
+  return s + tail;
+}
+function slice(lines, find, n) {
+  let i = find ? lines.findIndex((l) => l.includes(find)) : 0;
+  if (i < 0) i = 0;
+  return { start: i, part: lines.slice(i, i + Number(n || 30)) };
+}
+function render(part, start, lang, cls, marks) {
+  return part.map((l, k) => `<span class="ln ${cls || ""} ${marks.has(k + 1) ? "mark" : ""}"><span class="n">${start + k + 1}</span>${hl(l, lang) || " "}</span>`).join("");
+}
+function parseMarks(s) {
+  const set = new Set(); if (!s) return set;
+  for (const p of s.split(",")) { const [a, b] = p.split("-").map(Number); for (let i = a; i <= (b || a); i++) set.add(i); }
+  return set;
+}
+(async () => {
+  const f = Q.get("f");
+  const text = await (await fetch("/src/" + f)).text();
+  const lines = text.replace(/\r/g, "").split("\n");
+  const lang = f.endsWith(".py") ? "py" : f.endsWith(".xml") ? "xml" : f.endsWith(".html") ? "html" : "js";
+  const files = (Q.get("tabs") || f).split(",");
+  document.getElementById("tabs").innerHTML = files.map((t) => `<div class="tab ${t === f ? "act" : ""}">${t.split("/").pop()}</div>`).join("");
+  document.getElementById("crumb").textContent = "samsung-tv-wall › " + f.split("/").join(" › ");
+  const panes = document.getElementById("panes");
+  if (Q.get("diff")) {
+    const A = slice(lines, Q.get("a"), Q.get("an")), B = slice(lines, Q.get("b"), Q.get("bn"));
+    panes.innerHTML = `<div class="pane"><div class="ph before">${esc(Q.get("at") || "Before")}</div><div class="code">${render(A.part, A.start, lang, "del", new Set())}</div></div>` +
+                      `<div class="pane"><div class="ph after">${esc(Q.get("bt") || "After")}</div><div class="code">${render(B.part, B.start, lang, "add", new Set())}</div></div>`;
+  } else {
+    const A = slice(lines, Q.get("find"), Q.get("n"));
+    panes.innerHTML = `<div class="pane"><div class="code">${render(A.part, A.start, lang, "", parseMarks(Q.get("mark")))}</div></div>`;
+  }
+  document.getElementById("note").textContent = Q.get("note") || "";
+  window.__done = true;
+})();
+</script>
+</body>
+</html>

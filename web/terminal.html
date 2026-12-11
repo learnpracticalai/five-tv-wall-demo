@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>terminal (recreated)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #16181d; overflow: hidden; font-family: "Segoe UI", system-ui, sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; gap: 40px; padding: 50px; }
+  .win { width: 1500px; height: 900px; background: #0c0c0c; border-radius: 12px; box-shadow: 0 40px 80px rgba(0,0,0,.6); border: 1px solid #333; display: flex; flex-direction: column; overflow: hidden; }
+  body.split .win { width: 1060px; height: 860px; }
+  .bar { height: 44px; background: #202020; display: flex; align-items: center; padding: 0 16px; gap: 10px; color: #ccc; font-size: 15px; }
+  .bar .tab { background: #0c0c0c; padding: 8px 18px; border-radius: 8px 8px 0 0; margin-top: 8px; }
+  .bar .sp { flex: 1; }
+  .bar .dots i { display: inline-block; width: 12px; height: 12px; margin-left: 14px; border-top: 2px solid #888; }
+  pre { flex: 1; padding: 22px 26px; font-family: "Cascadia Mono", Consolas, monospace; font-size: 22px; line-height: 1.5; color: #cccccc; white-space: pre-wrap; overflow: hidden; }
+  body.split pre { font-size: 19px; }
+  .ps { color: #3b8eea; } .cmd { color: #f2f2f2; } .ok { color: #23d18b; } .warn { color: #f5f543; } .dim { color: #767676; } .acc { color: #d670d6; } .hl { color: #29b8db; } .err { color: #f14c4c; }
+  .cur { display: inline-block; width: 12px; height: 1.1em; background: #ccc; vertical-align: text-bottom; animation: b 1s steps(2) infinite; }
+  @keyframes b { to { visibility: hidden; } }
+  .tag { position: fixed; right: 30px; bottom: 18px; color: rgba(255,255,255,.4); font-size: 16px; letter-spacing: 1px; }
+  /* mock TV for the art-mode shot */
+  .mtv { display: none; width: 720px; }
+  body.split .mtv { display: block; }
+  .mtv .frame { width: 720px; height: 405px; background: #e9e4da; padding: 22px; box-shadow: 0 30px 60px rgba(0,0,0,.6); position: relative; border-radius: 3px; }
+  .mtv .mat { width: 100%; height: 100%; background: #f6f3ec; padding: 26px 40px; }
+  .mtv .art { width: 100%; height: 100%; position: relative; overflow: hidden; }
+  .mtv .art > div { position: absolute; inset: 0; transition: opacity 1.2s; }
+  .mtv .cap { color: #9aa3ad; text-align: center; margin-top: 22px; font-size: 16px; letter-spacing: 1px; }
+  .toastp { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); width: 560px; background: rgba(18,20,24,.94); color: #fff; border-radius: 10px; padding: 16px 20px;
+    font-size: 16px; opacity: 0; transition: all .35s; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .toastp.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toastp .btns { display: flex; gap: 12px; margin-top: 12px; }
+  .toastp .btn { flex: 1; text-align: center; padding: 9px; border-radius: 7px; background: #3a3f47; font-weight: 600; transition: all .2s; }
+  .toastp .btn.focus { background: #fff; color: #111; transform: scale(1.05); }
+  .toastp .btn.press { background: #4cc2ff; color: #001522; }
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="bar"><span class="tab" id="tabname">PowerShell</span><span class="sp"></span><span class="dots"><i></i><i></i><i></i></span></div>
+  <pre id="out"></pre>
+</div>
+<div class="mtv" id="mtv">
+  <div class="frame"><div class="mat"><div class="art">
+    <div id="artA" style="background:radial-gradient(circle at 30% 40%,#e7b35a 0 18%,transparent 19%),linear-gradient(160deg,#2f4858 0%,#33658a 45%,#86bbd8 100%)"></div>
+    <div id="artB" style="opacity:0;background:radial-gradient(circle at 70% 35%,#f4d35e 0 12%,transparent 13%),repeating-linear-gradient(100deg,#ee964b 0 40px,#f95738 40px 80px,#0d3b66 80px 120px)"></div>
+  </div></div>
+  <div class="toastp" id="toastp"><b>Allow connection?</b><br><span style="opacity:.8">“controller” (192.168.50.10) wants to control this TV.</span>
+    <div class="btns"><div class="btn" id="bAllow">Allow</div><div class="btn" id="bDeny">Deny</div></div></div>
+  </div>
+  <div class="cap">mock TV in Art Mode · recreation</div>
+</div>
+<div class="tag">recreated for this video · example addresses</div>
+<script>
+"use strict";
+const S = {
+  scan: { tab: "PowerShell · discovery", lines: [
+    ["$", "claude"],
+    ["o", "<span class='acc'>&gt;</span> <span class='cmd'>There are five Samsung TVs in this office. Find them on the network and tell me what they answer on.</span>", 900],
+    ["o", "", 300],
+    ["o", "<span class='acc'>●</span> Listening for SSDP announcements on the LAN (no active port sweep)…", 900],
+    ["o", "<span class='acc'>●</span> 5 Samsung TVs announced themselves. Checking their published ports:", 900],
+    ["o", "", 100],
+    ["o", "  <span class='dim'>NAME   ADDRESS          8001/tcp (REST)   8002/tcp (WebSocket, TLS)   ART MODE</span>", 200],
+    ["o", "  TV 1   192.168.60.21    <span class='ok'>open</span>              <span class='ok'>open</span>                        <span class='ok'>yes</span>", 260],
+    ["o", "  TV 2   192.168.60.22    <span class='ok'>open</span>              <span class='ok'>open</span>                        <span class='ok'>yes</span>", 260],
+    ["o", "  TV 3   192.168.60.23    <span class='ok'>open</span>              <span class='ok'>open</span>                        <span class='ok'>yes</span>", 260],
+    ["o", "  TV 4   192.168.60.24    <span class='ok'>open</span>              <span class='ok'>open</span>                        <span class='ok'>yes</span>", 260],
+    ["o", "  TV 5   192.168.60.25    <span class='ok'>open</span>              <span class='ok'>open</span>                        <span class='ok'>yes</span>", 600],
+    ["o", "", 100],
+    ["o", "<span class='acc'>●</span> GET http://192.168.60.21:8001/api/v2/  <span class='dim'>→</span>  <span class='hl'>{ \"device\": { \"name\": \"TV 1\", \"FrameTVSupport\": \"true\", \"PowerState\": \"on\", ... } }</span>", 1000],
+    ["o", "<span class='acc'>●</span> All five answer on <span class='warn'>8001</span> (device info, launch apps) and <span class='warn'>8002</span> (remote-control channel).", 700],
+    ["o", "  They are on <span class='warn'>192.168.60.x</span>; this laptop is on <span class='warn'>192.168.50.x</span> — a different subnet.", 1200],
+  ]},
+  art: { tab: "PowerShell · art mode", split: true, lines: [
+    ["$", "claude"],
+    ["o", "<span class='acc'>&gt;</span> <span class='cmd'>Show the next artwork on TV 1.</span>", 700],
+    ["o", "<span class='acc'>●</span> Opening the art channel on TV 1:", 500],
+    ["o", "  <span class='dim'>wss://192.168.60.21:8002/api/v2/channels/com.samsung.art-app?name=Y29udHJvbGxlcg==</span>", 700],
+    ["o", "<span class='acc'>●</span> <span class='warn'>The TV is asking for permission — press Allow on the remote.</span>", 2600, "toast"],
+    ["o", "  <span class='ok'>ms.channel.connect</span>  allowed, token kept for next time", 900],
+    ["o", "<span class='acc'>●</span> send  <span class='hl'>{\"request\":\"change_matte\" … \"request\":\"select_image\",\"content_id\":\"next\"}</span>", 700, "art"],
+    ["o", "  <span class='ok'>✓ accepted</span>  TV 1 changed the artwork. No login, no SDK, no certificate.", 1500],
+  ]},
+  install: { tab: "PowerShell · Tizen CLI", lines: [
+    ["$", "tizen build-web -- tv-app"],
+    ["o", "<span class='dim'>Build Web Application:  100% (3/3)</span>\n<span class='ok'>BUILD SUCCESSFUL</span>", 500],
+    ["$", "tizen package -t wgt -s walltv -- tv-app\\.buildResult"],
+    ["o", "Package File Location: tv-app\\.buildResult\\Wall TV.wgt", 500],
+    ["$", "sdb connect 192.168.60.21:26101"],
+    ["o", "connected to 192.168.60.21:26101", 500],
+    ["$", "tizen install -n \"Wall TV.wgt\" -t 192.168.60.21:26101 -- tv-app\\.buildResult"],
+    ["o", "<span class='dim'>Transferring the package...\nInstalling the package...\n[  25%] Install\n[ 100%] Install</span>\n<span class='ok'>Installed the package: Id(WallTVApp)</span>", 900],
+    ["$", "tizen run -p WallTVApp.WallTV -t 192.168.60.21:26101"],
+    ["o", "<span class='ok'>Launched the application with id: WallTVApp.WallTV</span>", 700],
+    ["o", "<span class='dim'># same for TV 2..5</span>", 400],
+  ]},
+};
+const name = new URLSearchParams(location.search).get("s") || "scan";
+const sc = S[name];
+document.getElementById("tabname").textContent = sc.tab + " (recreated)";
+if (sc.split) document.body.classList.add("split");
+const out = document.getElementById("out");
+const PROMPT = "<span class='ps'>PS C:\\walltv&gt;</span> ";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function run() {
+  await sleep(600);
+  for (const [kind, text, wait, fx] of sc.lines) {
+    if (kind === "$") {
+      out.insertAdjacentHTML("beforeend", PROMPT);
+      const span = document.createElement("span"); span.className = "cmd"; out.appendChild(span);
+      const cur = document.createElement("span"); cur.className = "cur"; out.appendChild(cur);
+      for (const ch of text) { span.textContent += ch; await sleep(28 + Math.random() * 30); }
+      await sleep(350); cur.remove(); out.insertAdjacentHTML("beforeend", "\n");
+    } else {
+      out.insertAdjacentHTML("beforeend", text + "\n");
+      if (fx === "toast") toastSeq();
+      if (fx === "art") { document.getElementById("artA").style.opacity = 0; document.getElementById("artB").style.opacity = 1; }
+      await sleep(wait || 300);
+    }
+  }
+  out.insertAdjacentHTML("beforeend", PROMPT + "<span class='cur'></span>");
+  window.__done = true;
+}
+async function toastSeq() {
+  const t = document.getElementById("toastp"), a = document.getElementById("bAllow");
+  t.classList.add("on"); await sleep(900);
+  a.classList.add("focus"); await sleep(900);
+  a.classList.add("press"); await sleep(400);
+  t.classList.remove("on");
+}
+if (new URLSearchParams(location.search).get("final") === "1") {   // static end state for screenshots
+  for (const [kind, text, , fx] of sc.lines) {
+    out.insertAdjacentHTML("beforeend", kind === "$" ? PROMPT + "<span class='cmd'></span>" : text + "\n");
+    if (kind === "$") out.lastChild.textContent = text, out.insertAdjacentHTML("beforeend", "\n");
+  }
+  if (name === "art" && new URLSearchParams(location.search).get("toast") === "1") { document.getElementById("toastp").classList.add("on"); document.getElementById("bAllow").classList.add("focus"); }
+  else if (name === "art") { document.getElementById("artA").style.opacity = 0; document.getElementById("artB").style.opacity = 1; }
+  out.insertAdjacentHTML("beforeend", PROMPT + "<span class='cur'></span>");
+  window.__done = true;
+} else run();
+</script>
+</body>
+</html>

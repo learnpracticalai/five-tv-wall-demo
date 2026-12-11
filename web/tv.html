@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, user-scalable=no">
+  <title>Wall TV screen</title>
+  <link rel="stylesheet" href="tv.css">
+</head>
+<body>
+  <div id="stage">
+    <section id="accordion" class="scene">
+      <svg id="acc-svg" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="acc-read">
+        <div class="acc-label">distance sensor</div>
+        <div class="acc-cm"><span id="acc-cm">12.0</span><small> cm</small></div>
+        <div class="ruler"><div class="ruler-fill" id="acc-bar"></div>
+          <div class="ruler-ticks"><span>10</span><span>15</span><span>20</span><span>25</span><span>30 cm</span></div></div>
+        <div class="acc-pct"><span id="acc-pct">10</span>% open</div>
+      </div>
+    </section>
+
+    <section id="dashboard" class="scene">
+      <div class="dash-head"><div class="dash-title">Room overview</div><div class="dash-sim">simulated data · <span id="dash-clock"></span></div></div>
+      <div class="tiles">
+        <div class="tile"><div class="t-l">Temperature</div><div class="t-v"><span id="d-temp">–</span><small> °C</small></div><svg class="spark" id="s-temp"></svg></div>
+        <div class="tile"><div class="t-l">Humidity</div><div class="t-v"><span id="d-hum">–</span><small> %</small></div><svg class="spark" id="s-hum"></svg></div>
+        <div class="tile"><div class="t-l">Power</div><div class="t-v"><span id="d-power">–</span><small> kW</small></div><svg class="spark" id="s-power"></svg></div>
+        <div class="tile"><div class="t-l">CO₂</div><div class="t-v"><span id="d-co2">–</span><small> ppm</small></div><svg class="spark" id="s-co2"></svg></div>
+      </div>
+      <div class="chart-card"><div class="t-l">Temperature · last 2 minutes</div><canvas id="chart"></canvas></div>
+    </section>
+
+    <section id="slideshow" class="scene">
+      <div class="slides" id="slides"></div>
+      <div class="dots" id="dots"></div>
+      <div class="progress"><div id="progress-bar"></div></div>
+      <div class="paused-pill" id="paused">❚❚ Paused <small>press ▼ to resume</small></div>
+    </section>
+
+    <div class="status" id="status">connecting…</div>
+    <div class="toast" id="toast"></div>
+  </div>
+  <script src="tv.js"></script>
+</body>
+</html>

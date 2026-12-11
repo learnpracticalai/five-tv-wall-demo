@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TV wall · local simulation</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #1b1d21; color: #e8edf3; font-family: "Segoe UI", system-ui, sans-serif; }
+  #wall { position: absolute; left: 0; top: 0; right: 0; bottom: 110px;
+    background: radial-gradient(ellipse at 50% 35%, #3a3d43 0%, #26282d 55%, #1a1b1f 100%); }
+  body.nochrome #wall { bottom: 0; }
+  body.log #wall { right: 560px; }
+  body.remote #wall { right: 330px; }
+  .tv { position: absolute; background: #050505; border-radius: 6px; padding: 7px; box-shadow: 0 30px 60px rgba(0,0,0,.55), 0 0 0 1px #000; }
+  .tv .glass { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; }
+  .tv iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #000; }
+  .tv .lbl { position: absolute; left: 0; right: 0; bottom: -30px; text-align: center; font-size: 15px; color: rgba(255,255,255,.55); letter-spacing: 1px; }
+  .tv.target { box-shadow: 0 30px 60px rgba(0,0,0,.55), 0 0 0 2px rgba(76,194,255,.0); }
+  .title { position: absolute; left: 28px; top: 20px; font-size: 18px; color: rgba(255,255,255,.6); letter-spacing: .5px; }
+  .title b { color: #fff; }
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; background: #0f1115; border-top: 1px solid #2a2f38; display: flex; align-items: center; gap: 28px; padding: 0 28px; }
+  body.nochrome #bar { display: none; }
+  .grp { display: flex; align-items: center; gap: 10px; }
+  .grp .cap { font-size: 13px; color: #8b96a5; text-transform: uppercase; letter-spacing: 1.5px; margin-right: 6px; }
+  button { background: #1d232c; color: #e8edf3; border: 1px solid #333c48; border-radius: 10px; padding: 10px 16px; font-size: 16px; cursor: pointer; }
+  button.on { background: #4cc2ff; color: #001522; border-color: #4cc2ff; font-weight: 700; }
+  #sensor { width: 300px; accent-color: #ffb347; }
+  .cm { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; width: 120px; }
+  #lat { margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; }
+  #lat .big { font-size: 30px; font-weight: 800; color: #3fb950; }
+  #lat .big.slow { color: #ff7b72; }
+  #lat .small { font-size: 13px; color: #8b96a5; letter-spacing: .5px; }
+  /* devtools-style message log */
+  #log { display: none; position: absolute; right: 0; top: 0; bottom: 110px; width: 560px; background: #202124; border-left: 1px solid #3c4043; font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; }
+  body.log #log { display: flex; flex-direction: column; }
+  #log .tabs { display: flex; gap: 18px; padding: 8px 12px; background: #292a2d; border-bottom: 1px solid #3c4043; color: #9aa0a6; font-family: "Segoe UI", sans-serif; font-size: 13px; }
+  #log .tabs .act { color: #e8eaed; border-bottom: 2px solid #8ab4f8; padding-bottom: 4px; }
+  #log .hdr, #log .row { display: grid; grid-template-columns: 92px 64px 54px 1fr; gap: 8px; padding: 4px 12px; }
+  #log .hdr { color: #9aa0a6; border-bottom: 1px solid #3c4043; background: #292a2d; }
+  #log .rows { flex: 1; overflow: hidden; display: flex; flex-direction: column-reverse; }
+  #log .row { border-bottom: 1px solid #2e3134; color: #e8eaed; white-space: nowrap; overflow: hidden; }
+  #log .row .ev { color: #8ab4f8; } #log .row .by { color: #81c995; text-align: right; } #log .row .js { color: #c58af9; overflow: hidden; text-overflow: ellipsis; }
+  #log .row.new { background: #2b3a4d; }
+  #log .foot { padding: 8px 12px; border-top: 1px solid #3c4043; color: #9aa0a6; background: #292a2d; }
+  /* remote overlay */
+  #remote { display: none; position: absolute; right: 0; top: 0; bottom: 110px; width: 330px; align-items: center; justify-content: center; }
+  body.remote #remote { display: flex; }
+  body.remote.nochrome #remote { bottom: 0; }
+  .rc { width: 190px; background: linear-gradient(180deg, #2a2d33, #1a1c20); border-radius: 95px 95px 60px 60px; padding: 34px 22px 40px; box-shadow: 0 20px 50px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08); display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .rk { background: #3a3e46; color: #dfe4ea; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; transition: background .12s, transform .12s, box-shadow .12s; }
+  .rk.hit { background: #4cc2ff; color: #001522; transform: scale(1.12); box-shadow: 0 0 24px #4cc2ff; }
+  .pad { position: relative; width: 140px; height: 140px; border-radius: 50%; background: #3a3e46; }
+  .pad .rk { position: absolute; background: transparent; width: 46px; height: 46px; border-radius: 50%; }
+  .pad .rk.hit { background: #4cc2ff; }
+  .pad .ok { left: 47px; top: 47px; background: #2a2d33; }
+  .row2 { display: flex; gap: 14px; }
+  .ch { width: 62px; height: 112px; display: flex; flex-direction: column; border-radius: 31px; background: #3a3e46; overflow: hidden; }
+  .ch .rk { flex: 1; border-radius: 0; background: transparent; }
+  .ch .rk.hit { background: #4cc2ff; }
+  .ch .mid { font-size: 11px; text-align: center; color: #9aa3ad; }
+  .rcap { font-size: 12px; color: #8b96a5; text-align: center; margin-top: -10px; }
+  .legend { position: absolute; bottom: 24px; left: 0; right: 0; text-align: center; font-size: 13px; color: #9aa3ad; line-height: 1.6; }
+  .keytag { position: absolute; top: 40px; left: 0; right: 0; text-align: center; font-size: 22px; font-weight: 800; color: #4cc2ff; height: 30px; }
+</style>
+</head>
+<body>
+<div id="wall"><div class="title"><b>5 TVs</b> · one controller · data only, no video · <span id="simlbl">local simulation</span></div></div>
+<div id="log">
+  <div class="tabs"><span>Elements</span><span>Console</span><span class="act">Network › events (EventStream)</span></div>
+  <div class="hdr"><span>Time</span><span>Type</span><span style="text-align:right">Bytes</span><span>Data</span></div>
+  <div class="rows" id="rows"></div>
+  <div class="foot" id="logfoot">–</div>
+</div>
+<div id="remote">
+  <div class="keytag" id="keytag"></div>
+  <div class="rc">
+    <div class="rk" id="k-power" style="width:44px;height:44px;border-radius:50%;background:#5a2a2a">⏻</div>
+    <div class="pad">
+      <div class="rk" id="k-up" style="left:47px;top:2px">▲</div>
+      <div class="rk" id="k-left" style="left:2px;top:47px">◀</div>
+      <div class="rk ok" id="k-ok">OK</div>
+      <div class="rk" id="k-right" style="left:92px;top:47px">▶</div>
+      <div class="rk" id="k-down" style="left:47px;top:92px">▼</div>
+    </div>
+    <div class="row2">
+      <div class="rk" id="k-back" style="width:62px;height:44px">↩</div>
+      <div class="rk" id="k-home" style="width:62px;height:44px">⌂</div>
+    </div>
+    <div class="row2">
+      <div class="ch"><div class="rk" id="k-chup">∧</div><div class="mid">CH</div><div class="rk" id="k-chdown">∨</div></div>
+      <div class="ch" style="opacity:.7"><div class="rk">+</div><div class="mid">VOL</div><div class="rk">−</div></div>
+    </div>
+    <div class="row2"><div class="rk" style="width:62px;height:34px;font-size:12px;opacity:.75">APP 1</div><div class="rk" style="width:62px;height:34px;font-size:12px;opacity:.75">APP 2</div></div>
+  </div>
+  <div class="legend">CH ∧ next · CH ∨ previous<br>▼ pause / resume · ↩↩ exit</div>
+</div>
+<div id="bar">
+  <div class="grp"><span class="cap">Scene</span>
+    <button data-scene="accordion">1 Accordion</button><button data-scene="dashboard">2 Dashboard</button><button data-scene="slideshow">3 Slideshow</button></div>
+  <div class="grp"><span class="cap">Distance sensor</span>
+    <input type="range" id="sensor" min="10" max="30" step="0.1" value="12"><span class="cm" id="cm">12.0 cm</span>
+    <button id="sweep">Auto sweep</button></div>
+  <div id="lat"><div class="big" id="latbig">–</div><div class="small" id="latsmall">measured push latency · local simulation</div></div>
+</div>
+<script>
+"use strict";
+const Q = new URLSearchParams(location.search);
+const $ = (id) => document.getElementById(id);
+if (Q.get("log") === "1") document.body.classList.add("log");
+if (Q.get("remote") === "1") document.body.classList.add("remote");
+if (Q.get("chrome") === "0") document.body.classList.add("nochrome");
+
+// which TVs: 3 landscape + 2 portrait (logical screen sizes the TV app sees)
+const TVS = [
+  { name: "TV 1", w: 1920, h: 1080 }, { name: "TV 2", w: 1920, h: 1080 }, { name: "TV 3", w: 1920, h: 1080 },
+  { name: "TV 4", w: 1080, h: 1920 }, { name: "TV 5", w: 1080, h: 1920 },
+];
+const pass = new URLSearchParams();
+for (const k of ["sync", "poll", "fit", "back"]) if (Q.get(k)) pass.set(k, Q.get(k));
+if (Q.get("sync") === "poll") $("simlbl").textContent = "local simulation · first version (polling)";
+
+const frames = [];
+function build() {
+  const wall = $("wall");
+  const W = wall.clientWidth, H = wall.clientHeight;
+  const g = Math.round(W * 0.022), lblSpace = 40, top = 70;
+  const avH = H - top - lblSpace - 10;
+  // portrait height = available height; centre column = one big landscape over two small ones
+  let ph = avH, pw = ph * 9 / 16;
+  let cw = W - 2 * pw - 4 * g;
+  let bigH = cw * 9 / 16, smW = (cw - g) / 2, smH = smW * 9 / 16;
+  const need = bigH + g + lblSpace * 0.6 + smH;
+  if (need > avH) { const k = avH / need; bigH *= k; smW *= k; smH *= k; cw = bigH * 16 / 9; }
+  const cx = (W - cw) / 2;
+  const colTop = top + (avH - (bigH + g + smH)) / 2;
+  const boxes = [
+    { x: cx, y: colTop, w: cw, h: bigH },
+    { x: cx, y: colTop + bigH + g, w: smW, h: smH },
+    { x: cx + cw - smW, y: colTop + bigH + g, w: smW, h: smH },
+    { x: cx - g - pw, y: top, w: pw, h: ph },
+    { x: cx + cw + g, y: top, w: pw, h: ph },
+  ];
+  // keep portraits inside the wall if the centre column shrank
+  boxes[3].x = Math.max(g, boxes[3].x); boxes[4].x = Math.min(W - g - pw, boxes[4].x);
+  TVS.forEach((tv, i) => {
+    let el = frames[i] && frames[i].el;
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "tv" + (i === 0 ? " target" : "");
+      el.innerHTML = `<div class="glass"><iframe></iframe></div><div class="lbl">${tv.name} · ${tv.w > tv.h ? "landscape" : "portrait"}</div>`;
+      wall.appendChild(el);
+      const f = el.querySelector("iframe");
+      f.width = tv.w; f.height = tv.h;
+      const q = new URLSearchParams(pass); q.set("tv", tv.name);
+      if (i === 0 && Q.get("log") === "1") q.set("relay", "1");
+      f.src = "/tv-app/index.html?" + q.toString();
+      frames[i] = { el, f, tv };
+    }
+    const b = boxes[i], pad = 7;
+    Object.assign(el.style, { left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px" });
+    const k = (b.w - 2 * pad) / tv.w;
+    frames[i].f.style.transform = `scale(${k}, ${(b.h - 2 * pad) / tv.h})`;
+  });
+}
+build();
+window.addEventListener("resize", build);
+window.reloadTv = (i) => { const f = frames[i].f; f.src = f.src; };
+
+// ---------------- controls ----------------
+const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
+window.setScene = (name) => post("/api/scene", { name });
+document.querySelectorAll("[data-scene]").forEach((b) => b.onclick = () => window.setScene(b.dataset.scene));
+let lastSent = 0, pendingCm = null;
+window.setSensor = (cm) => {
+  $("sensor").value = cm; $("cm").textContent = Number(cm).toFixed(1) + " cm";
+  return post("/api/sensor", { cm: Number(cm), t: Date.now() });
+};
+$("sensor").addEventListener("input", (e) => window.setSensor(e.target.value));
+let sweepT = null;
+window.sweep = (on, period = 6000) => {
+  clearInterval(sweepT); sweepT = null; $("sweep").classList.toggle("on", !!on);
+  if (!on) return;
+  const t0 = performance.now();
+  sweepT = setInterval(() => {
+    const p = ((performance.now() - t0) % period) / period;
+    window.setSensor((20 - 10 * Math.cos(p * 2 * Math.PI)).toFixed(1));
+  }, 50);
+};
+$("sweep").onclick = () => window.sweep(!sweepT);
+
+// ---------------- remote: keys go to TV 1 (the one the remote points at) ----------------
+const REMOTE = { next: [427, "k-chup", "CH ∧  next"], prev: [428, "k-chdown", "CH ∨  previous"], down: [40, "k-down", "▼  pause / resume"], back: [10009, "k-back", "↩  Back"] };
+let tagT = 0;
+window.pressKey = (name) => {
+  const r = REMOTE[name]; if (!r) return;
+  const k = $(r[1]); k.classList.add("hit"); setTimeout(() => k.classList.remove("hit"), 380);
+  $("keytag").textContent = r[2]; clearTimeout(tagT); tagT = setTimeout(() => $("keytag").textContent = "", 1400);
+  frames[0].f.contentWindow.postMessage({ type: "wall-tv", action: "remote", keyCode: r[0] }, "*");
+};
+window.addEventListener("keydown", (e) => {
+  const m = { PageUp: "next", PageDown: "prev", ArrowDown: "down", Backspace: "back", Escape: "back" }[e.key];
+  if (m) { e.preventDefault(); window.pressKey(m); }
+  if (e.key === "1") window.setScene("accordion"); if (e.key === "2") window.setScene("dashboard"); if (e.key === "3") window.setScene("slideshow");
+  if (e.key === "ArrowRight") window.setSensor(Math.min(30, Number($("sensor").value) + 1));
+  if (e.key === "ArrowLeft") window.setSensor(Math.max(10, Number($("sensor").value) - 1));
+});
+
+// ---------------- measured latency (reported by every TV page) ----------------
+const lat = [];           // recent samples {ms, t}
+const perChange = new Map();
+window.addEventListener("message", (e) => {
+  const d = e.data || {};
+  if (d.type !== "lat") return;
+  lat.push(d.ms); if (lat.length > 200) lat.shift();
+});
+function pct(a, p) { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; }
+setInterval(() => {
+  if (!lat.length) return;
+  const med = pct(lat, 0.5), p95 = pct(lat, 0.95);
+  const show = (v) => v >= 1000 ? (v / 1000).toFixed(2) + " s" : Math.round(v) + " ms";
+  $("latbig").textContent = `median ${show(med)} · p95 ${show(p95)}`;
+  $("latbig").classList.toggle("slow", p95 > 250);
+  $("latsmall").textContent = `measured sensor/slide → screen · ${lat.length} samples from 5 screens · local simulation`;
+  window.__lat = { median: med, p95, n: lat.length };
+}, 300);
+
+// ---------------- devtools-style message log ----------------
+if (Q.get("log") === "1") {
+  // no extra stream (the browser allows 6 connections per host and the 5 TVs hold 5):
+  // TV 1 relays every message it receives
+  let n = 0, bytes = 0;
+  const add = (type, data) => {
+    const b = new Blob([`event: ${type}\ndata: ${data}\n\n`]).size;
+    n++; bytes += b;
+    const row = document.createElement("div");
+    row.className = "row new";
+    const now = new Date();
+    row.innerHTML = `<span>${now.toLocaleTimeString()}.${String(now.getMilliseconds()).padStart(3, "0")}</span><span class="ev">${type}</span><span class="by">${b} B</span><span class="js"></span>`;
+    row.querySelector(".js").textContent = data;
+    const rows = $("rows"); rows.prepend(row);
+    setTimeout(() => row.classList.remove("new"), 400);
+    while (rows.children.length > 60) rows.lastChild.remove();
+    $("logfoot").textContent = `${n} messages · ${(bytes / 1024).toFixed(1)} kB total · avg ${Math.round(bytes / n)} B per message (received by TV 1)`;
+  };
+  window.addEventListener("message", (e) => { const d = e.data || {}; if (d.type === "msg") add(d.event, d.data); });
+}
+window.__ready = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>before / after</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: radial-gradient(ellipse at 50% 35%, #3a3d43 0%, #1a1b1f 100%); color: #eef2f7; font-family: "Segoe UI", system-ui, sans-serif; }
+  .wrap { display: flex; justify-content: center; align-items: center; gap: 140px; height: 100%; padding-top: 40px; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  .lbl { font-size: 40px; font-weight: 800; padding: 8px 26px; border-radius: 14px; }
+  .lbl.a { background: #3a1d1d; color: #ffa198; } .lbl.b { background: #1a3323; color: #7ee787; }
+  .tv { background: #050505; padding: 8px; border-radius: 6px; box-shadow: 0 30px 60px rgba(0,0,0,.55); }
+  .glass { position: relative; overflow: hidden; }
+  iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+  .sub { font-size: 22px; color: #a9b4c2; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script>
+const Q = new URLSearchParams(location.search);
+const w = Number(Q.get("w") || 1080), h = Number(Q.get("h") || 1920);
+const H = Number(Q.get("dh") || 820), k = H / h, W = w * k;
+const cols = [["a", Q.get("at") || "Before", Q.get("a") || "", Q.get("as") || ""], ["b", Q.get("bt") || "After", Q.get("b") || "", Q.get("bs") || ""]];
+document.getElementById("wrap").innerHTML = cols.map(([c, t, q, s]) => `<div class="col"><div class="lbl ${c}">${t}</div><div class="tv"><div class="glass" style="width:${W}px;height:${H}px"><iframe width="${w}" height="${h}" style="transform:scale(${k})" src="/tv.html?${q}"></iframe></div></div><div class="sub">${s}</div></div>`).join("");
+</script>
+</body>
+</html>

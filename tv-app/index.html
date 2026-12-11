@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, user-scalable=no">
+  <title>Wall TV</title>
+  <link rel="stylesheet" href="css/main.css">
+  <!-- Samsung TV product/network APIs (present on the TV, missing in a PC browser) -->
+  <script src="$WEBAPIS/webapis/webapis.js"></script>
+</head>
+<body>
+  <!-- the controller's TV page fills the screen once the controller answers -->
+  <iframe id="screen" title="Wall TV" hidden allow="autoplay"></iframe>
+
+  <!-- waiting for the controller (first start, controller down, wrong address) -->
+  <div id="wait" class="panel">
+    <div class="wordmark">wall<span class="q">tv</span></div>
+    <div class="wait-title" id="waitTitle">Connecting to the controller&hellip;</div>
+    <div class="wait-sub" id="waitSub">&nbsp;</div>
+    <div class="wait-hint">Press <b>Enter</b> to change the controller address &middot; <b>Back</b> to exit</div>
+    <div class="me" id="me">&nbsp;</div>
+  </div>
+
+  <!-- controller address entry, driven by the remote's arrows + Enter (and digits) -->
+  <div id="setup" class="panel" hidden>
+    <div class="setup-title">Controller address</div>
+    <div class="addr" id="addr"></div>
+    <div class="keys" id="keys"></div>
+    <div class="setup-hint">Arrows move &middot; Enter picks &middot; digits type &middot; Back goes back</div>
+  </div>
+
+  <!-- shown in a PC browser instead of really leaving the app -->
+  <div id="closed" class="panel" hidden>
+    <div class="wait-title">App closed</div>
+    <div class="wait-sub">On the TV this returns to Art Mode</div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

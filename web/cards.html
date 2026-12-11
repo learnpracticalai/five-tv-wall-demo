@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cards</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #101318; color: #eef2f7; font-family: "Segoe UI", system-ui, sans-serif; }
+  .card { position: absolute; inset: 0; display: none; }
+  .card.on { display: block; }
+  .card:not(.on) { display: none !important; }
+  .tag { position: absolute; right: 34px; bottom: 22px; color: rgba(255,255,255,.4); font-size: 18px; letter-spacing: 1px; }
+  svg text { font-family: "Segoe UI", system-ui, sans-serif; }
+  .bg { background: radial-gradient(ellipse at 30% 20%, #1a2433 0%, #0d1015 70%); }
+  /* title cards */
+  .title { display: flex; flex-direction: column; justify-content: center; padding: 0 180px; }
+  .title .num { font-size: 260px; font-weight: 900; color: #4cc2ff; line-height: .9; letter-spacing: -10px; }
+  .title h1 { font-size: 110px; font-weight: 800; letter-spacing: -3px; margin-top: 20px; }
+  .title p { font-size: 44px; color: #9fb0c3; margin-top: 18px; max-width: 1400px; }
+  .title .kick { font-size: 30px; color: #ffb347; text-transform: uppercase; letter-spacing: 6px; font-weight: 700; }
+  /* mock TV UI */
+  .tvui { position: absolute; left: 160px; top: 90px; width: 1600px; height: 900px; background: #000; border: 14px solid #0a0a0a; border-radius: 8px; box-shadow: 0 40px 90px rgba(0,0,0,.7); overflow: hidden; }
+  .tvui .scr { position: absolute; inset: 0; background: linear-gradient(180deg, #1b2a40, #0b1220); }
+  .apps-h { position: absolute; left: 70px; top: 50px; font-size: 46px; font-weight: 700; }
+  .apps-row { position: absolute; left: 70px; top: 150px; display: flex; gap: 28px; }
+  .apps-row div { width: 220px; height: 140px; border-radius: 16px; background: linear-gradient(135deg, #3a4d6b, #24324a); display: flex; align-items: flex-end; padding: 14px; font-size: 22px; color: #cbd6e4; }
+  .devbadge { position: absolute; right: 60px; top: 56px; font-size: 26px; padding: 8px 18px; border-radius: 10px; background: #3fb950; color: #04140a; font-weight: 800; transition: all .5s; }
+  .devbadge.off { background: #5a2b2b; color: #ffb4ad; }
+  .dlg { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); width: 820px; background: #f2f4f7; color: #16202c; border-radius: 18px; padding: 44px 54px; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+  .dlg h2 { font-size: 40px; margin-bottom: 28px; }
+  .dlg .r { display: flex; justify-content: space-between; align-items: center; font-size: 30px; padding: 18px 0; border-bottom: 1px solid #d5dbe3; }
+  .tog { display: flex; border-radius: 30px; overflow: hidden; border: 2px solid #9aa7b6; font-size: 24px; font-weight: 700; }
+  .tog span { padding: 8px 26px; } .tog .sel { background: #1f6feb; color: #fff; }
+  .ip { font-family: Consolas, monospace; background: #fff; border: 3px solid #1f6feb; border-radius: 10px; padding: 6px 16px; }
+  .btns { display: flex; gap: 20px; margin-top: 34px; }
+  .btns div { flex: 1; text-align: center; padding: 16px; border-radius: 12px; background: #d9dee5; font-size: 28px; font-weight: 700; }
+  .btns .f { background: #1f6feb; color: #fff; }
+  .upd { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); width: 900px; background: rgba(10,14,20,.94); border: 2px solid #3a4658; border-radius: 18px; padding: 40px 54px; font-size: 32px; transition: opacity .6s; }
+  .upd b { color: #ffb347; }
+  .mocktag { position: absolute; left: 160px; top: 40px; font-size: 22px; color: #ffb347; letter-spacing: 2px; text-transform: uppercase; font-weight: 700; }
+  /* receipt */
+  .receipt { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-1.5deg); width: 820px; background: #faf8f2; color: #1a1a1a; padding: 60px 70px 70px; font-family: "Cascadia Mono", Consolas, monospace; box-shadow: 0 40px 90px rgba(0,0,0,.6);
+    -webkit-mask: linear-gradient(#000 0 0) top/100% calc(100% - 20px) no-repeat, radial-gradient(circle at 20px 0, transparent 12px, #000 13px) bottom/40px 20px repeat-x; }
+  .receipt h2 { text-align: center; font-size: 40px; letter-spacing: 4px; }
+  .receipt .sub { text-align: center; font-size: 22px; color: #666; margin: 8px 0 30px; }
+  .receipt .l { display: flex; justify-content: space-between; font-size: 32px; padding: 14px 0; border-bottom: 2px dashed #bbb; }
+  .receipt .tot { font-size: 38px; font-weight: 800; border-bottom: none; padding-top: 26px; }
+  .receipt .foot { text-align: center; font-size: 22px; color: #666; margin-top: 26px; }
+  .end { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .end h1 { font-size: 120px; font-weight: 900; letter-spacing: -3px; line-height: 1.05; }
+  .end h1 span { color: #4cc2ff; }
+  .end p { font-size: 44px; color: #9fb0c3; margin-top: 40px; }
+  .end .mini { display: flex; gap: 26px; margin-bottom: 70px; align-items: flex-end; }
+  .end .mini i { display: block; background: #000; border: 6px solid #050505; border-radius: 4px; box-shadow: 0 16px 30px rgba(0,0,0,.6); }
+</style>
+</head>
+<body>
+
+<!-- 04 network bridge -->
+<div class="card bg" id="network">
+  <svg width="1920" height="1080" viewBox="0 0 1920 1080">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4cc2ff"/></marker>
+      <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffb347"/></marker>
+    </defs>
+    <text x="960" y="90" text-anchor="middle" font-size="54" font-weight="800" fill="#eef2f7">Two subnets, one bridge</text>
+    <rect x="90" y="170" width="560" height="760" rx="30" fill="#141c28" stroke="#2c3b52" stroke-width="3"/>
+    <text x="370" y="225" text-anchor="middle" font-size="30" fill="#9fb0c3">Subnet A · 192.168.50.0/24</text>
+    <rect x="160" y="420" width="420" height="240" rx="22" fill="#1d2a3d" stroke="#4cc2ff" stroke-width="4"/>
+    <rect x="250" y="460" width="240" height="140" rx="8" fill="#0b1220" stroke="#6b7a90" stroke-width="3"/><rect x="215" y="600" width="310" height="16" rx="6" fill="#6b7a90"/>
+    <text x="370" y="700" text-anchor="middle" font-size="34" font-weight="700" fill="#eef2f7">Laptop = controller</text>
+    <text x="370" y="742" text-anchor="middle" font-size="28" fill="#9fb0c3" font-family="Consolas, monospace">192.168.50.10 (static)</text>
+    <text x="370" y="782" text-anchor="middle" font-size="26" fill="#9fb0c3" font-family="Consolas, monospace">:8080  /events</text>
+
+    <rect x="810" y="370" width="300" height="340" rx="26" fill="#2a2214" stroke="#ffb347" stroke-width="4"/>
+    <text x="960" y="430" text-anchor="middle" font-size="36" font-weight="800" fill="#ffb347">Bridge</text>
+    <text x="960" y="480" text-anchor="middle" font-size="24" fill="#e9d6b8">static IPs on both sides</text>
+    <text x="960" y="530" text-anchor="middle" font-size="24" fill="#e9d6b8">port forward</text>
+    <text x="960" y="566" text-anchor="middle" font-size="23" fill="#fff" font-family="Consolas, monospace">TCP 8080 →</text>
+    <text x="960" y="598" text-anchor="middle" font-size="23" fill="#fff" font-family="Consolas, monospace">192.168.50.10:8080</text>
+    <text x="960" y="660" text-anchor="middle" font-size="22" fill="#e9d6b8">nothing else crosses</text>
+
+    <rect x="1270" y="170" width="560" height="760" rx="30" fill="#141c28" stroke="#2c3b52" stroke-width="3"/>
+    <text x="1550" y="225" text-anchor="middle" font-size="30" fill="#9fb0c3">Subnet B · 192.168.60.0/24</text>
+    <g id="tvs"></g>
+
+    <path d="M1300 545 L1120 545" stroke="#4cc2ff" stroke-width="6" marker-end="url(#ar)"/>
+    <path d="M800 545 L590 545" stroke="#4cc2ff" stroke-width="6" marker-end="url(#ar)"/>
+    <text x="960" y="335" text-anchor="middle" font-size="28" font-weight="700" fill="#4cc2ff">TVs call back to the controller (outbound)</text>
+    <path d="M590 600 L800 600" stroke="#ffb347" stroke-width="4" stroke-dasharray="12 10" marker-end="url(#ao)"/>
+    <path d="M1120 600 L1300 600" stroke="#ffb347" stroke-width="4" stroke-dasharray="12 10" marker-end="url(#ao)"/>
+    <text x="960" y="770" text-anchor="middle" font-size="28" font-weight="700" fill="#ffb347">data comes back down the same open stream</text>
+    <text x="960" y="1010" text-anchor="middle" font-size="28" fill="#9fb0c3">No inbound connection to any TV is needed. Example addresses.</text>
+  </svg>
+</div>
+
+<!-- 05 push diagram -->
+<div class="card bg" id="push">
+  <svg width="1920" height="1080" viewBox="0 0 1920 1080">
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4cc2ff"/></marker></defs>
+    <text x="960" y="100" text-anchor="middle" font-size="56" font-weight="800" fill="#eef2f7">The controller sends data. Each TV draws the picture.</text>
+    <rect x="110" y="380" width="430" height="300" rx="28" fill="#1d2a3d" stroke="#4cc2ff" stroke-width="4"/>
+    <text x="325" y="450" text-anchor="middle" font-size="40" font-weight="800" fill="#eef2f7">Controller</text>
+    <text x="325" y="500" text-anchor="middle" font-size="26" fill="#9fb0c3">sensor · scene · slide · numbers</text>
+    <rect x="150" y="540" width="350" height="100" rx="14" fill="#0b1220"/>
+    <text x="325" y="584" text-anchor="middle" font-size="22" fill="#ce9178" font-family="Consolas, monospace">event: sensor</text>
+    <text x="325" y="618" text-anchor="middle" font-size="22" fill="#ce9178" font-family="Consolas, monospace">{"cm":18.4,"pct":42.0,…}</text>
+    <g id="fan"></g>
+    <rect x="560" y="860" width="800" height="120" rx="22" fill="#132a1c" stroke="#3fb950" stroke-width="3"/>
+    <text x="960" y="912" text-anchor="middle" font-size="34" font-weight="800" fill="#7ee787" id="bytesline">≈ … bytes per change</text>
+    <text x="960" y="954" text-anchor="middle" font-size="24" fill="#a6d8b0" id="bytessub">measured in the local simulation</text>
+  </svg>
+</div>
+
+<!-- 06 steps -->
+<div class="card bg title" id="step1"><div class="kick">Setup · step 1</div><div class="num">1</div><h1>Developer mode on</h1><p>Apps screen → type 1 2 3 4 5 on the remote → Developer mode On → the controller's IP → restart the TV.</p></div>
+<div class="card bg title" id="step2"><div class="kick">Setup · step 2</div><div class="num">2</div><h1>Install the app</h1><p>Build, sign and install the small web app with the Tizen CLI. Claude ran these commands.</p></div>
+<div class="card bg title" id="step3"><div class="kick">Setup · step 3</div><div class="num">3</div><h1>Point it at the controller</h1><p>One fixed controller address per TV. The app connects back and waits for data.</p></div>
+
+<!-- 06 developer mode mock -->
+<div class="card" id="devmode" style="background:#0c0f14">
+  <div class="mocktag">Recreation · not a real TV screenshot</div>
+  <div class="tvui"><div class="scr">
+    <div class="apps-h">Apps</div>
+    <div class="apps-row"><div>App 1</div><div>App 2</div><div>App 3</div><div>App 4</div><div>App 5</div></div>
+    <div class="dlg"><h2>Developer mode</h2>
+      <div class="r"><span>Developer mode</span><span class="tog"><span class="sel">On</span><span>Off</span></span></div>
+      <div class="r"><span>Host PC IP</span><span class="ip">192.168.50.10</span></div>
+      <div class="btns"><div class="f">OK</div><div>Cancel</div></div>
+    </div>
+  </div></div>
+</div>
+
+<!-- 15 update reset developer mode -->
+<div class="card" id="update" style="background:#0c0f14">
+  <div class="mocktag">Recreation · not a real TV screenshot</div>
+  <div class="tvui"><div class="scr">
+    <div class="apps-h">Apps</div>
+    <div class="devbadge off" id="badge">Developer mode: Off</div>
+    <div class="apps-row"><div>App 1</div><div>App 2</div><div>App 3</div><div>App 4</div><div>App 5</div></div>
+    <div class="upd" id="updmsg">Software update installed.<br><br><b>Developer mode is Off again.</b><br>The Wall TV app can't connect until it is switched back on.</div>
+  </div></div>
+</div>
+
+<!-- 13 remote -->
+<div class="card bg" id="remote">
+  <svg width="1920" height="1080" viewBox="0 0 1920 1080">
+    <text x="960" y="96" text-anchor="middle" font-size="54" font-weight="800" fill="#eef2f7">Which remote keys the app can use</text>
+    <g transform="translate(760 150)">
+      <rect x="0" y="0" width="400" height="880" rx="190" fill="#2a2d33" stroke="#444" stroke-width="3"/>
+      <circle cx="200" cy="300" r="120" fill="#3a3e46"/>
+      <circle cx="200" cy="300" r="48" fill="#2a2d33"/>
+      <text x="200" y="312" text-anchor="middle" font-size="30" fill="#ccc">OK</text>
+      <text x="200" y="215" text-anchor="middle" font-size="34" fill="#ccc">▲</text>
+      <g id="downkey"><circle cx="200" cy="385" r="34" fill="#4cc2ff"/><text x="200" y="397" text-anchor="middle" font-size="34" fill="#001522">▼</text></g>
+      <text x="110" y="312" text-anchor="middle" font-size="34" fill="#ccc">◀</text><text x="290" y="312" text-anchor="middle" font-size="34" fill="#ccc">▶</text>
+      <rect x="80" y="470" width="100" height="70" rx="20" fill="#4cc2ff"/><text x="130" y="516" text-anchor="middle" font-size="34" fill="#001522" font-weight="800">↩</text>
+      <rect x="220" y="470" width="100" height="70" rx="20" fill="#3a3e46"/><text x="270" y="516" text-anchor="middle" font-size="34" fill="#ccc">⌂</text>
+      <rect x="80" y="580" width="100" height="180" rx="50" fill="#4cc2ff"/><text x="130" y="630" text-anchor="middle" font-size="40" fill="#001522" font-weight="900">∧</text><text x="130" y="676" text-anchor="middle" font-size="22" fill="#001522" font-weight="800">CH</text><text x="130" y="730" text-anchor="middle" font-size="40" fill="#001522" font-weight="900">∨</text>
+      <rect x="220" y="580" width="100" height="180" rx="50" fill="#3a3e46"/><text x="270" y="630" text-anchor="middle" font-size="36" fill="#999">+</text><text x="270" y="676" text-anchor="middle" font-size="22" fill="#999">VOL</text><text x="270" y="730" text-anchor="middle" font-size="36" fill="#999">−</text>
+      <rect x="70" y="790" width="120" height="56" rx="16" fill="#3a3e46"/><text x="130" y="826" text-anchor="middle" font-size="22" fill="#aaa">APP 1</text>
+      <rect x="210" y="790" width="120" height="56" rx="16" fill="#3a3e46"/><text x="270" y="826" text-anchor="middle" font-size="22" fill="#aaa">APP 2</text>
+      <path d="M60 778 L340 858 M340 778 L60 858" stroke="#f85149" stroke-width="10" stroke-linecap="round"/>
+    </g>
+    <g font-size="34" font-weight="700">
+      <path d="M1080 680 L1310 680" stroke="#4cc2ff" stroke-width="4"/><text x="1330" y="668" fill="#4cc2ff">CH ∧ / CH ∨</text><text x="1330" y="712" fill="#c8d4e2" font-weight="400" font-size="30">next / previous slide</text>
+      <path d="M995 535 L1310 450" stroke="#4cc2ff" stroke-width="4"/><text x="1330" y="440" fill="#4cc2ff">▼ Down</text><text x="1330" y="484" fill="#c8d4e2" font-weight="400" font-size="30">pause / resume</text>
+      <path d="M840 655 L610 560" stroke="#4cc2ff" stroke-width="4"/><text x="590" y="540" text-anchor="end" fill="#4cc2ff">↩ Back</text><text x="590" y="584" text-anchor="end" fill="#c8d4e2" font-weight="400" font-size="30">press twice to exit</text>
+      <path d="M830 990 L610 900" stroke="#f85149" stroke-width="4"/><text x="590" y="880" text-anchor="end" fill="#f85149">App keys</text><text x="590" y="924" text-anchor="end" fill="#c8d4e2" font-weight="400" font-size="30">reserved by the TV,</text><text x="590" y="964" text-anchor="end" fill="#c8d4e2" font-weight="400" font-size="30">can't be remapped</text>
+    </g>
+  </svg>
+</div>
+
+<!-- 16 receipt -->
+<div class="card bg" id="receipt">
+  <div class="receipt">
+    <h2>RECEIPT</h2><div class="sub">5 Samsung TVs → one live display</div>
+    <div class="l"><span>Time</span><span>1 weekend · ~16 h</span></div>
+    <div class="l"><span>Cost</span><span>tokens only</span></div>
+    <div class="l"><span>Screens</span><span>5 TVs</span></div>
+    <div class="l"><span>Delay</span><span>0.2 s*</span></div>
+    <div class="l"><span>Broke</span><span>several, all handled</span></div>
+    <div class="l tot"><span>Built by</span><span>Claude + me</span></div>
+    <div class="foot">* as stated in the video · real TVs</div>
+  </div>
+</div>
+
+<!-- 16 end card -->
+<div class="card bg end" id="endcard">
+  <div class="mini"><i style="width:120px;height:213px"></i><div style="display:flex;flex-direction:column;gap:18px"><i style="width:300px;height:169px;background:linear-gradient(135deg,#4cc2ff,#5b3cc4)"></i><div style="display:flex;gap:18px"><i style="width:141px;height:79px;background:linear-gradient(135deg,#ffb347,#ff5e7e)"></i><i style="width:141px;height:79px;background:linear-gradient(135deg,#3fb98a,#0f3057)"></i></div></div><i style="width:120px;height:213px"></i></div>
+  <h1>What would <span>you</span> put<br>on your wall?</h1>
+  <p>Tell me in the comments · starter files in the description</p>
+</div>
+
+<!-- fix slates -->
+<div class="card bg title" id="fix"><div class="kick" id="fixk">What broke</div><div class="num" id="fixn">1</div><h1 id="fixt">Slow sync</h1><p id="fixp"></p></div>
+
+<script>
+"use strict";
+const Q = new URLSearchParams(location.search);
+const c = Q.get("c") || "network";
+document.getElementById(c).classList.add("on");
+const NS = "http://www.w3.org/2000/svg";
+function add(parent, tag, attrs, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; parent.appendChild(e); return e; }
+// network: 5 TVs (3 landscape, 2 portrait)
+const tvs = document.getElementById("tvs");
+[[1340, 290, 200, 113, "TV 1", ".21"], [1600, 290, 200, 113, "TV 2", ".22"], [1340, 470, 200, 113, "TV 3", ".23"], [1400, 690, 90, 160, "TV 4", ".24"], [1640, 520, 90, 160, "TV 5", ".25"]].forEach(([x, y, w, h, n, ip]) => {
+  add(tvs, "rect", { x, y, width: w, height: h, rx: 6, fill: "#0b1220", stroke: "#4cc2ff", "stroke-width": 4 });
+  add(tvs, "text", { x: x + w / 2, y: y + h + 34, "text-anchor": "middle", "font-size": 24, fill: "#eef2f7" }, n);
+  add(tvs, "text", { x: x + w / 2, y: y + h + 62, "text-anchor": "middle", "font-size": 20, fill: "#9fb0c3", "font-family": "Consolas, monospace" }, "192.168.60" + ip);
+});
+// push: fan-out to five TVs that each render
+const fan = document.getElementById("fan");
+const T = [[1250, 170, 330, 186], [1250, 420, 330, 186], [1250, 670, 240, 135], [1630, 170, 150, 267], [1630, 500, 150, 267]];
+T.forEach(([x, y, w, h], i) => {
+  add(fan, "path", { d: `M540 530 C 800 530, 1000 ${y + h / 2}, ${x - 12} ${y + h / 2}`, stroke: "#4cc2ff", "stroke-width": 3, fill: "none", "marker-end": "url(#ar2)", opacity: .8 });
+  add(fan, "rect", { x, y, width: w, height: h, rx: 6, fill: "#0b1220", stroke: "#000", "stroke-width": 8 });
+  const s = Math.min(w, h) / 186;
+  for (let k = 0; k < 4; k++) add(fan, "rect", { x: x + w / 2 - 50 * s, y: y + h / 2 + 20 * s - k * 22 * s, width: 100 * s, height: 14 * s, rx: 3, fill: ["#2b3a55", "#ffb347", "#3fb98a", "#4cc2ff"][k] });
+  add(fan, "text", { x: x + w / 2, y: y + h + 28, "text-anchor": "middle", "font-size": 20, fill: "#9fb0c3" }, `TV ${i + 1} renders it`);
+});
+add(fan, "text", { x: 860, y: 300, "text-anchor": "middle", "font-size": 30, fill: "#ffb347", "font-weight": 700 }, "no video, no screen sharing");
+if (c === "push") fetch("/api/stats").then((r) => r.json()).then((s) => {
+  if (!s.messages) return;
+  const avg = Math.round(s.bytes / s.messages);
+  document.getElementById("bytesline").textContent = `≈ ${avg} bytes per message`;
+  document.getElementById("bytessub").textContent = `measured in the local simulation: ${s.messages} messages, ${(s.bytes / 1024).toFixed(0)} kB to ${s.screens} screens`;
+  window.__done = true;
+}); else window.__done = true;
+// update: optional animation Off -> On
+if (c === "update" && Q.get("anim") === "1") {
+  setTimeout(() => { document.getElementById("updmsg").style.opacity = 0; }, 3500);
+  setTimeout(() => { const b = document.getElementById("badge"); b.classList.remove("off"); b.textContent = "Developer mode: On"; }, 5000);
+}
+if (c === "update" && Q.get("state") === "on") { document.getElementById("updmsg").style.display = "none"; const b = document.getElementById("badge"); b.classList.remove("off"); b.textContent = "Developer mode: On"; }
+if (c === "fix") { ["n", "t", "p", "k"].forEach((k) => { if (Q.get(k)) document.getElementById("fix" + k).textContent = Q.get(k); }); }
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+:root {
+  --bg: #0d1117; --panel: #161b22; --line: #2b3442; --text: #e6edf3;
+  --muted: #8b98a5; --accent: #4cc2ff; --err: #f85149;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: #000; color: var(--text); overflow: hidden;
+  font-family: "Samsung One", system-ui, "Segoe UI", Roboto, sans-serif; cursor: none; }
+[hidden] { display: none !important; }
+#screen { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+
+.panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 22px; background: var(--bg); text-align: center; }
+.wordmark { font-size: 96px; font-weight: 800; letter-spacing: -2px; color: var(--text); }
+.wordmark .q { color: var(--accent); }
+.wait-title { font-size: 40px; font-weight: 600; }
+.wait-sub { font-size: 28px; color: var(--muted); min-height: 1.4em; }
+.wait-sub.err { color: var(--err); }
+.wait-hint { font-size: 24px; color: var(--muted); margin-top: 30px; }
+.wait-hint b { color: var(--text); }
+.me { position: fixed; bottom: 28px; left: 0; right: 0; font-size: 22px; color: var(--muted);
+  font-variant-numeric: tabular-nums; }
+
+.setup-title { font-size: 40px; font-weight: 600; }
+.addr { font-size: 56px; font-family: ui-monospace, Consolas, monospace; letter-spacing: 1px;
+  padding: 14px 36px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel);
+  min-width: 640px; min-height: 96px; }
+.addr::after { content: "_"; color: var(--accent); animation: blink 1s steps(2) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+.keys { display: grid; grid-template-columns: repeat(5, 110px); gap: 14px; margin-top: 10px; }
+.key { height: 84px; display: flex; align-items: center; justify-content: center; font-size: 36px;
+  font-weight: 600; border-radius: 12px; background: var(--panel); border: 2px solid var(--line);
+  color: var(--text); }
+.key.focus { border-color: var(--accent); background: #1c2a3a; box-shadow: 0 0 0 4px rgba(76,194,255,.35); }
+.key.ok { color: #3fb950; }
+.setup-hint { font-size: 24px; color: var(--muted); margin-top: 20px; }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Wall TV: a thin Samsung Tizen web app. It is only a shell: it finds the
+  controller and loads the controller's TV page (http://<controller>:8080/tv.html)
+  full screen. Every picture is drawn on the TV from the data the controller pushes.
+-->
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+        id="http://example.com/walltv" version="0.1.0" viewmodes="maximized">
+  <tizen:application id="WallTVApp.WallTV" package="WallTVApp" required_version="4.0"/>
+  <content src="index.html"/>
+  <feature name="http://tizen.org/feature/screen.size.all"/>
+  <icon src="icon.png"/>
+  <name>Wall TV</name>
+  <!-- the TV page is loaded over the LAN from the controller (plain http):
+       access = XHR/fetch, allow-navigation = the iframe -->
+  <access origin="*" subdomains="true"/>
+  <tizen:allow-navigation>* 192.168.50.10 localhost</tizen:allow-navigation>
+  <tizen:content-security-policy>default-src * 'self' 'unsafe-inline' 'unsafe-eval' data: blob: http: https: ws: wss:; frame-src *;</tizen:content-security-policy>
+  <tizen:privilege name="http://developer.samsung.com/privilege/productinfo"/>
+  <tizen:privilege name="http://developer.samsung.com/privilege/network.public"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+  <tizen:profile name="tv-samsung"/>
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable"
+                 encryption="disable" install-location="auto" hwkey-event="enable"
+                 pointing-device-support="disable"/>
+  <tizen:metadata key="http://samsung.com/tv/metadata/use.network" value="true"/>
+</widget>
