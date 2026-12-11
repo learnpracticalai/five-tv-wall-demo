@@ -333,9 +333,9 @@ def main() -> None:
 
     threading.Thread(target=background, daemon=True).start()
     srv = Server((args.host, args.port), Handler)
-    print(f"Controller running. Open http://localhost:{args.port}/ in a browser. Ctrl+C to stop.")
+    print(f"Controller running. Open http://localhost:{args.port}/ in a browser. Ctrl+C to stop.", flush=True)
     if args.host not in ("127.0.0.1", "localhost", "::1"):
-        print(f"Listening on {args.host}: anyone on this network can control the screens.")
+        print(f"Listening on {args.host}: anyone on this network can control the screens.", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

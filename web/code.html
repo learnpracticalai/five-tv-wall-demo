@@ -102,7 +102,7 @@ function parseMarks(s) {
   const lang = f.endsWith(".py") ? "py" : f.endsWith(".xml") ? "xml" : f.endsWith(".html") ? "html" : "js";
   const files = (Q.get("tabs") || f).split(",");
   document.getElementById("tabs").innerHTML = files.map((t) => `<div class="tab ${t === f ? "act" : ""}">${t.split("/").pop()}</div>`).join("");
-  document.getElementById("crumb").textContent = "samsung-tv-wall › " + f.split("/").join(" › ");
+  document.getElementById("crumb").textContent = "five-tv-wall-demo › " + f.split("/").join(" › ");
   const panes = document.getElementById("panes");
   if (Q.get("diff")) {
     const A = slice(lines, Q.get("a"), Q.get("an")), B = slice(lines, Q.get("b"), Q.get("bn"));
